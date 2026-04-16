@@ -1,0 +1,1568 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum DeploymentType {
+  CLOUD
+  ON_PREMISE
+  HYBRID
+}
+
+enum RecordStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+  SUSPENDED
+}
+
+enum PersonType {
+  EMPLOYEE
+  CONTRACTOR
+  EXTERNAL
+  PARTNER
+}
+
+enum RoleType {
+  SYSTEM
+  TENANT_ADMIN
+  COMPANY_ADMIN
+  USER
+  READ_ONLY
+}
+
+enum ScopeType {
+  GLOBAL
+  TENANT
+  COMPANY
+  BUSINESS_UNIT
+  DEPARTMENT
+  SITE
+  TEAM
+}
+
+enum TaskType {
+  GENERAL
+  IMPROVEMENT
+  FEEDBACK
+  OBJECTIVE
+  KPI
+  RISK
+  COMPETENCY
+}
+
+enum SourceModule {
+  TASK
+  FEEDBACK
+  OBJECTIVE
+  KPI
+  RISK
+  COMPETENCY
+  CORE
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum TaskStatus {
+  OPEN
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+  CLOSED
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  TASK_UPDATED
+  TASK_COMPLETED
+  TASK_PENDING_REVIEW
+  TASK_CLOSED
+  TASK_REASSIGNED
+  SYSTEM_INFO
+}
+
+enum ChannelType {
+  IN_APP
+}
+
+enum NotificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum FeedbackType {
+  IMPROVEMENT
+  SUGGESTION
+  COMPLAINT
+  OBSERVATION
+  OPPORTUNITY
+  CUSTOMER_FEEDBACK
+  SUPPLIER_FEEDBACK
+  INTERNAL_FEEDBACK
+}
+
+enum SourceChannel {
+  WEB
+  MOBILE
+  EMAIL
+  MANUAL_ENTRY
+  API
+  QR
+}
+
+enum SourceActorType {
+  EMPLOYEE
+  MANAGER
+  CONTRACTOR
+  SUPPLIER
+  CUSTOMER
+  SYSTEM
+  ANONYMOUS
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReviewStatus {
+  PENDING_REVIEW
+  UNDER_REVIEW
+  ACTION_REQUIRED
+  RESOLVED
+  REJECTED
+  CLOSED
+  DUPLICATE
+}
+
+enum ResolutionType {
+  IMPLEMENTED
+  NOT_IMPLEMENTED
+  INFORMATION_ONLY
+  DUPLICATE
+  ESCALATED_TO_RISK
+  ESCALATED_TO_TASK
+  ESCALATED_TO_OTHER_MODULE
+}
+
+enum Sentiment {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+  MIXED
+}
+
+// ---------------------------
+// HR / COMPETENCY ENUMS
+// ---------------------------
+
+enum CompetencyLevel {
+  AWARENESS
+  KNOWLEDGE
+  SKILLED
+  EXPERT
+}
+
+enum CompetencyType {
+  TECHNICAL
+  BEHAVIORAL
+  LEADERSHIP
+  COMPLIANCE
+  FUNCTIONAL
+  DIGITAL
+  SAFETY
+  QUALITY
+  OTHER
+}
+
+enum EvidenceType {
+  OBSERVATION
+  TEST
+  INTERVIEW
+  CERTIFICATE
+  PRACTICAL_DEMONSTRATION
+  DOCUMENT_REVIEW
+  MANAGER_REVIEW
+  OTHER
+}
+
+enum CompetencyStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+enum GapStatus {
+  NO_GAP
+  MINOR_GAP
+  MAJOR_GAP
+  NOT_ASSESSED
+}
+
+enum DeliveryMode {
+  CLASSROOM
+  ONLINE
+  BLENDED
+  ON_JOB
+  WORKSHOP
+  COACHING
+  SELF_STUDY
+  OTHER
+}
+
+enum AttendanceStatus {
+  NOT_STARTED
+  REGISTERED
+  ATTENDED
+  MISSED
+  PARTIAL
+}
+
+enum CompletionStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  EXPIRED
+  WAIVED
+}
+
+enum TrainingStatus {
+  ACTIVE
+  INACTIVE
+  ARCHIVED
+}
+
+// ---------------------------
+// RISK ENUMS
+// ---------------------------
+
+enum RiskCategory {
+  STRATEGIC
+  OPERATIONAL
+  FINANCIAL
+  COMPLIANCE
+  PEOPLE
+  TECHNOLOGY
+  PROJECT
+  QUALITY
+  SUPPLY_CHAIN
+  REPUTATIONAL
+  CUSTOMER
+  HSE
+  OTHER
+}
+
+enum SourceType {
+  MANUAL
+  FEEDBACK
+  KPI
+  AUDIT
+  INCIDENT
+  INSPECTION
+  OBJECTIVE
+  SYSTEM
+  IMPORT
+}
+
+enum RiskStatus {
+  OPEN
+  UNDER_REVIEW
+  MITIGATION_IN_PROGRESS
+  MONITORING
+  CLOSED
+  ACCEPTED
+  REJECTED
+  ESCALATED
+}
+
+enum RiskReviewStatus {
+  NOT_REVIEWED
+  ON_TRACK
+  AT_RISK
+  OFF_TRACK
+  OVERDUE
+  COMPLETED
+}
+
+enum EscalationLevel {
+  NONE
+  MANAGER
+  DEPARTMENT_HEAD
+  EXECUTIVE
+  BOARD
+}
+
+enum ControlEffectiveness {
+  VERY_WEAK
+  WEAK
+  MODERATE
+  STRONG
+  VERY_STRONG
+}
+
+enum RiskBand {
+  LOW
+  MODERATE
+  HIGH
+  CRITICAL
+}
+
+// ---------------------------
+// GAMIFICATION ENUMS
+// ---------------------------
+
+enum GameEventType {
+  TASK_COMPLETED
+  FEEDBACK_SUBMITTED
+  KPI_UPDATED
+  TRAINING_COMPLETED
+  COMPETENCY_IMPROVED
+  RISK_MITIGATED
+  LOGIN
+  OTHER
+}
+
+enum BadgeType {
+  ACHIEVEMENT
+  MILESTONE
+  PERFORMANCE
+  ENGAGEMENT
+}
+
+enum CriteriaType {
+  POINTS
+  COUNT
+  STREAK
+}
+
+// ==========================================
+// CORE CANONICAL ENTITIES
+// ==========================================
+
+model Tenant {
+  id             String         @id @default(uuid())
+  name           String
+  code           String         @unique
+  deploymentType DeploymentType @default(CLOUD)
+  status         RecordStatus   @default(ACTIVE)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  companies                 Company[]
+  businessUnits             BusinessUnit[]
+  departments               Department[]
+  sites                     Site[]
+  teams                     Team[]
+  persons                   Person[]
+  users                     User[]
+  roles                     Role[]
+  userRoles                 UserRole[]
+  tasks                     Task[]
+  auditLogs                 AuditLog[]
+  comments                  Comment[]
+  attachments               Attachment[]
+  notifications             Notification[]
+  feedbackItems             FeedbackItem[]
+  objectives                Objective[]
+  objectiveReviews          ObjectiveReview[]
+  objectiveKpis             ObjectiveKpi[]
+  objectiveTasks            ObjectiveTask[]
+  kpis                      Kpi[]
+  kpiReadings               KpiReading[]
+  Competency                Competency[]
+  RoleCompetencyRequirement RoleCompetencyRequirement[]
+  PersonCompetency          PersonCompetency[]
+  CompetencyAssessment      CompetencyAssessment[]
+  TrainingProgram           TrainingProgram[]
+  TrainingEnrollment        TrainingEnrollment[]
+  Risk                      Risk[]
+  RiskReview                RiskReview[]
+  RiskTask                  RiskTask[]
+  GamePointRule             GamePointRule[]
+  GameTransaction           GameTransaction[]
+  GameScore                 GameScore[]
+  GameBadge                 GameBadge[]
+  GamePersonBadge           GamePersonBadge[]
+}
+
+model Company {
+  id           String       @id @default(uuid())
+  tenantId     String
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  name         String
+  code         String       @unique
+  industryType String?
+  country      String?
+  timezone     String?
+  status       RecordStatus @default(ACTIVE)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  businessUnits             BusinessUnit[]
+  departments               Department[]
+  sites                     Site[]
+  teams                     Team[]
+  persons                   Person[]
+  tasks                     Task[]
+  auditLogs                 AuditLog[]
+  comments                  Comment[]
+  attachments               Attachment[]
+  notifications             Notification[]
+  feedbackItems             FeedbackItem[]
+  objectives                Objective[]
+  kpis                      Kpi[]
+  Competency                Competency[]
+  RoleCompetencyRequirement RoleCompetencyRequirement[]
+  PersonCompetency          PersonCompetency[]
+  CompetencyAssessment      CompetencyAssessment[]
+  TrainingProgram           TrainingProgram[]
+  TrainingEnrollment        TrainingEnrollment[]
+  Risk                      Risk[]
+  GamePointRule             GamePointRule[]
+  GameTransaction           GameTransaction[]
+  GameScore                 GameScore[]
+  GameBadge                 GameBadge[]
+  GamePersonBadge           GamePersonBadge[]
+
+  @@index([tenantId])
+}
+
+// ------------------------------------------
+// Organizational Hierarchy
+// ------------------------------------------
+
+model BusinessUnit {
+  id          String       @id @default(uuid())
+  tenantId    String
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  companyId   String
+  company     Company      @relation(fields: [companyId], references: [id])
+  name        String
+  code        String       @unique
+  description String?      @db.Text
+  status      RecordStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  departments   Department[]
+  sites         Site[]
+  feedbackItems FeedbackItem[]
+  objectives    Objective[]
+  kpis          Kpi[]
+
+  @@index([tenantId])
+  @@index([companyId])
+}
+
+model Department {
+  id                 String        @id @default(uuid())
+  tenantId           String
+  tenant             Tenant        @relation(fields: [tenantId], references: [id])
+  companyId          String
+  company            Company       @relation(fields: [companyId], references: [id])
+  businessUnitId     String?
+  businessUnit       BusinessUnit? @relation(fields: [businessUnitId], references: [id])
+  parentDepartmentId String?
+  parentDepartment   Department?   @relation("DeptToDept", fields: [parentDepartmentId], references: [id])
+  name               String
+  code               String        @unique
+  description        String?       @db.Text
+  status             RecordStatus  @default(ACTIVE)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  subDepartments            Department[]                @relation("DeptToDept")
+  sites                     Site[]
+  teams                     Team[]
+  persons                   Person[]
+  tasks                     Task[]
+  feedbackItems             FeedbackItem[]
+  objectives                Objective[]
+  kpis                      Kpi[]
+  RoleCompetencyRequirement RoleCompetencyRequirement[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([businessUnitId])
+  @@index([parentDepartmentId])
+}
+
+model Site {
+  id             String        @id @default(uuid())
+  tenantId       String
+  tenant         Tenant        @relation(fields: [tenantId], references: [id])
+  companyId      String
+  company        Company       @relation(fields: [companyId], references: [id])
+  businessUnitId String?
+  businessUnit   BusinessUnit? @relation(fields: [businessUnitId], references: [id])
+  departmentId   String?
+  department     Department?   @relation(fields: [departmentId], references: [id])
+  name           String
+  code           String        @unique
+  locationType   String?
+  country        String?
+  city           String?
+  latitude       Float?
+  longitude      Float?
+  status         RecordStatus  @default(ACTIVE)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  teams                     Team[]
+  persons                   Person[]
+  tasks                     Task[]
+  feedbackItems             FeedbackItem[]
+  objectives                Objective[]
+  kpis                      Kpi[]
+  RoleCompetencyRequirement RoleCompetencyRequirement[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([businessUnitId])
+  @@index([departmentId])
+}
+
+model Team {
+  id             String       @id @default(uuid())
+  tenantId       String
+  tenant         Tenant       @relation(fields: [tenantId], references: [id])
+  companyId      String
+  company        Company      @relation(fields: [companyId], references: [id])
+  departmentId   String?
+  department     Department?  @relation(fields: [departmentId], references: [id])
+  siteId         String?
+  site           Site?        @relation(fields: [siteId], references: [id])
+  name           String
+  code           String       @unique
+  leaderPersonId String?
+  leader         Person?      @relation("TeamLeader", fields: [leaderPersonId], references: [id])
+  status         RecordStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  persons                   Person[]                    @relation("TeamMembers")
+  tasks                     Task[]
+  feedbackItems             FeedbackItem[]
+  objectives                Objective[]
+  kpis                      Kpi[]
+  RoleCompetencyRequirement RoleCompetencyRequirement[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([departmentId])
+  @@index([siteId])
+}
+
+// ------------------------------------------
+// Identity
+// ------------------------------------------
+
+model Person {
+  id              String       @id @default(uuid())
+  tenantId        String
+  tenant          Tenant       @relation(fields: [tenantId], references: [id])
+  companyId       String
+  company         Company      @relation(fields: [companyId], references: [id])
+  departmentId    String?
+  department      Department?  @relation(fields: [departmentId], references: [id])
+  teamId          String?
+  team            Team?        @relation("TeamMembers", fields: [teamId], references: [id])
+  siteId          String?
+  site            Site?        @relation(fields: [siteId], references: [id])
+  employeeCode    String?
+  firstName       String
+  lastName        String
+  fullName        String
+  primaryEmail    String?
+  primaryMobile   String?
+  personType      PersonType   @default(EMPLOYEE)
+  managerPersonId String?
+  manager         Person?      @relation("PersonManager", fields: [managerPersonId], references: [id])
+  status          RecordStatus @default(ACTIVE)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  reportees Person[] @relation("PersonManager")
+  user      User?
+  ledTeams  Team[]   @relation("TeamLeader")
+
+  tasksAssigned Task[] @relation("TaskAssignedTo")
+  tasksBy       Task[] @relation("TaskAssignedBy")
+  tasksOwner    Task[] @relation("TaskOwner")
+
+  comments      Comment[]
+  attachments   Attachment[]
+  notifications Notification[] @relation("Recipient")
+
+  feedbackSubmitted   FeedbackItem[]    @relation("FeedbackSubmittedBy")
+  feedbackReviewed    FeedbackItem[]    @relation("FeedbackReviewedBy")
+  objectivesOwned     Objective[]       @relation("ObjectiveOwner")
+  objectivesSponsored Objective[]       @relation("ObjectiveSponsor")
+  objectiveReviews    ObjectiveReview[] @relation("ObjectiveReviewedBy")
+  kpisOwned           Kpi[]             @relation("KpiOwner")
+  kpiReadingsEntered  KpiReading[]      @relation("KpiReadingEnteredBy")
+
+  competenciesTarget   PersonCompetency[]     @relation("PersonCompetencyTarget")
+  competenciesAssessed PersonCompetency[]     @relation("PersonCompetencyAssessor")
+  assessmentsTarget    CompetencyAssessment[] @relation("CompetencyAssessmentTarget")
+  assessmentsConducted CompetencyAssessment[] @relation("CompetencyAssessmentAssessor")
+  trainingsEnrolled    TrainingEnrollment[]   @relation("TrainingEnrollmentTarget")
+  trainingsAssigned    TrainingEnrollment[]   @relation("TrainingEnrollmentAssignedBy")
+
+  risksOwned           Risk[]       @relation("RiskOwner")
+  risksSponsored       Risk[]       @relation("RiskSponsor")
+  risksIdentified      Risk[]       @relation("RiskIdentifiedBy")
+  riskReviews          RiskReview[] @relation("RiskReviewedBy")
+  gameTransactions     GameTransaction[]
+  gameScore            GameScore?
+  gamePersonBadges     GamePersonBadge[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([departmentId])
+  @@index([teamId])
+  @@index([siteId])
+  @@index([managerPersonId])
+}
+
+model User {
+  id           String       @id @default(uuid())
+  tenantId     String
+  tenant       Tenant       @relation(fields: [tenantId], references: [id])
+  personId     String       @unique
+  person       Person       @relation(fields: [personId], references: [id])
+  email        String       @unique
+  username     String?      @unique
+  mobile       String?
+  authProvider String?
+  isActive     Boolean      @default(true)
+  status       RecordStatus @default(ACTIVE)
+  lastLoginAt  DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  userRoles UserRole[]
+  auditLogs AuditLog[]
+
+  @@index([tenantId])
+  @@index([personId])
+}
+
+model Role {
+  id          String       @id @default(uuid())
+  tenantId    String
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  name        String
+  roleType    RoleType     @default(USER)
+  description String?      @db.Text
+  status      RecordStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  userRoles              UserRole[]
+  competencyRequirements RoleCompetencyRequirement[]
+
+  @@index([tenantId])
+}
+
+model UserRole {
+  id            String     @id @default(uuid())
+  tenantId      String
+  tenant        Tenant     @relation(fields: [tenantId], references: [id])
+  userId        String
+  user          User       @relation(fields: [userId], references: [id])
+  roleId        String
+  role          Role       @relation(fields: [roleId], references: [id])
+  scopeType     ScopeType?
+  scopeId       String?
+  effectiveFrom DateTime?
+  effectiveTo   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// ==========================================
+// SHARED INFRASTRUCURE MODULES
+// ==========================================
+
+model Comment {
+  id                String       @id @default(uuid())
+  tenantId          String
+  tenant            Tenant       @relation(fields: [tenantId], references: [id])
+  companyId         String
+  company           Company      @relation(fields: [companyId], references: [id])
+  moduleCode        SourceModule @default(TASK)
+  recordId          String
+  commentText       String       @db.Text
+  createdByPersonId String
+  createdBy         Person       @relation(fields: [createdByPersonId], references: [id])
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([moduleCode, recordId])
+}
+
+model Attachment {
+  id                 String       @id @default(uuid())
+  tenantId           String
+  tenant             Tenant       @relation(fields: [tenantId], references: [id])
+  companyId          String
+  company            Company      @relation(fields: [companyId], references: [id])
+  moduleCode         SourceModule @default(TASK)
+  recordId           String
+  fileName           String
+  fileType           String
+  fileSize           Int
+  fileUrl            String
+  uploadedByPersonId String
+  uploadedBy         Person       @relation(fields: [uploadedByPersonId], references: [id])
+  uploadedAt         DateTime     @default(now())
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([moduleCode, recordId])
+}
+
+model Notification {
+  id                String               @id @default(uuid())
+  tenantId          String
+  tenant            Tenant               @relation(fields: [tenantId], references: [id])
+  companyId         String
+  company           Company              @relation(fields: [companyId], references: [id])
+  recipientPersonId String
+  recipient         Person               @relation("Recipient", fields: [recipientPersonId], references: [id])
+  moduleCode        SourceModule
+  recordId          String
+  notificationType  NotificationType
+  title             String
+  message           String               @db.Text
+  channelType       ChannelType          @default(IN_APP)
+  priority          NotificationPriority @default(MEDIUM)
+  isRead            Boolean              @default(false)
+  sentAt            DateTime             @default(now())
+  readAt            DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([recipientPersonId])
+  @@index([isRead])
+  @@index([sentAt])
+}
+
+// ==========================================
+// BUSINESS MODULES (Anchor: Task, Feedback)
+// ==========================================
+
+model FeedbackItem {
+  id                    String          @id @default(uuid())
+  tenantId              String
+  tenant                Tenant          @relation(fields: [tenantId], references: [id])
+  companyId             String
+  company               Company         @relation(fields: [companyId], references: [id])
+  businessUnitId        String?
+  businessUnit          BusinessUnit?   @relation(fields: [businessUnitId], references: [id])
+  departmentId          String?
+  department            Department?     @relation(fields: [departmentId], references: [id])
+  teamId                String?
+  team                  Team?           @relation(fields: [teamId], references: [id])
+  siteId                String?
+  site                  Site?           @relation(fields: [siteId], references: [id])
+  title                 String
+  description           String?         @db.Text
+  feedbackType          FeedbackType
+  sourceChannel         SourceChannel   @default(WEB)
+  sourceActorType       SourceActorType @default(EMPLOYEE)
+  submittedByPersonId   String?
+  submittedBy           Person?         @relation("FeedbackSubmittedBy", fields: [submittedByPersonId], references: [id])
+  submittedByName       String?
+  customerName          String?
+  supplierName          String?
+  externalReference     String?
+  severity              Severity        @default(MEDIUM)
+  sentiment             Sentiment?      @default(NEUTRAL)
+  aiCategory            String?
+  aiSummary             String?         @db.Text
+  duplicateFlag         Boolean         @default(false)
+  duplicateOfFeedbackId String?
+  duplicateOf           FeedbackItem?   @relation("Duplicates", fields: [duplicateOfFeedbackId], references: [id])
+  duplicates            FeedbackItem[]  @relation("Duplicates")
+  reviewStatus          ReviewStatus    @default(PENDING_REVIEW)
+  reviewerPersonId      String?
+  reviewer              Person?         @relation("FeedbackReviewedBy", fields: [reviewerPersonId], references: [id])
+  resolutionType        ResolutionType?
+  resolvedAt            DateTime?
+  closedAt              DateTime?
+  deletedAt             DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([departmentId])
+  @@index([siteId])
+  @@index([feedbackType])
+  @@index([reviewStatus])
+  @@index([severity])
+  @@index([submittedByPersonId])
+  @@index([reviewerPersonId])
+  @@index([duplicateFlag])
+  @@index([createdAt])
+}
+
+model Task {
+  id                 String          @id @default(uuid())
+  tenantId           String
+  tenant             Tenant          @relation(fields: [tenantId], references: [id])
+  companyId          String
+  company            Company         @relation(fields: [companyId], references: [id])
+  departmentId       String?
+  department         Department?     @relation(fields: [departmentId], references: [id])
+  teamId             String?
+  team               Team?           @relation(fields: [teamId], references: [id])
+  siteId             String?
+  site               Site?           @relation(fields: [siteId], references: [id])
+  title              String
+  description        String?         @db.Text
+  taskType           TaskType        @default(GENERAL)
+  sourceModule       SourceModule    @default(TASK)
+  sourceRecordId     String?
+  assignedToPersonId String
+  assignedTo         Person          @relation("TaskAssignedTo", fields: [assignedToPersonId], references: [id])
+  assignedByPersonId String?
+  assignedBy         Person?         @relation("TaskAssignedBy", fields: [assignedByPersonId], references: [id])
+  ownerPersonId      String?
+  ownerPerson        Person?         @relation("TaskOwner", fields: [ownerPersonId], references: [id])
+  dueDate            DateTime?
+  priority           TaskPriority    @default(MEDIUM)
+  status             TaskStatus      @default(OPEN)
+  completionPercent  Int             @default(0)
+  approvalRequired   Boolean         @default(false)
+  reviewStatus       String?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  closedAt           DateTime?
+  deletedAt          DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  objectiveTasks     ObjectiveTask[]
+  riskTasks          RiskTask[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([departmentId])
+  @@index([teamId])
+  @@index([siteId])
+  @@index([assignedToPersonId])
+  @@index([status])
+}
+
+// ------------------------------------------
+// Shared Infrastructure
+// ------------------------------------------
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  entityName String
+  entityId   String
+  action     String // CREATE, UPDATE, DELETE
+  oldValues  Json?
+  newValues  Json?
+  createdAt  DateTime @default(now())
+
+  tenantId  String
+  tenant    Tenant  @relation(fields: [tenantId], references: [id])
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([companyId])
+}
+
+// ==========================================
+// PERFORMANCE ENUMS
+// ==========================================
+
+enum ObjectiveType {
+  CORPORATE
+  FUNCTIONAL
+  DEPARTMENTAL
+  TEAM
+  INDIVIDUAL
+  PROJECT
+}
+
+enum LevelType {
+  STRATEGIC
+  TACTICAL
+  OPERATIONAL
+  PERSONAL
+}
+
+enum ObjectiveStatus {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  CLOSED
+  CANCELLED
+  OVERDUE
+}
+
+enum ObjectiveReviewStatus {
+  NOT_STARTED
+  UNDER_REVIEW
+  ON_TRACK
+  AT_RISK
+  OFF_TRACK
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ReviewFrequency {
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+  AD_HOC
+}
+
+enum DirectionType {
+  HIGHER_IS_BETTER
+  LOWER_IS_BETTER
+  RANGE_BASED
+  EXACT_MATCH
+}
+
+enum ReportingFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  HALF_YEARLY
+  YEARLY
+  AD_HOC
+}
+
+enum DataSourceType {
+  MANUAL
+  SYSTEM_INTEGRATION
+  API
+  FILE_IMPORT
+  CALCULATED
+}
+
+enum KpiStatus {
+  DRAFT
+  ACTIVE
+  ON_HOLD
+  CLOSED
+  ARCHIVED
+}
+
+enum PeriodType {
+  DAY
+  WEEK
+  MONTH
+  QUARTER
+  YEAR
+  CUSTOM
+}
+
+enum StatusColor {
+  GREEN
+  AMBER
+  RED
+  GRAY
+}
+
+// ==========================================
+// PERFORMANCE MODELS
+// ==========================================
+
+model Objective {
+  id                String                @id @default(uuid())
+  tenantId          String
+  tenant            Tenant                @relation(fields: [tenantId], references: [id])
+  companyId         String
+  company           Company               @relation(fields: [companyId], references: [id])
+  businessUnitId    String?
+  businessUnit      BusinessUnit?         @relation(fields: [businessUnitId], references: [id])
+  departmentId      String?
+  department        Department?           @relation(fields: [departmentId], references: [id])
+  teamId            String?
+  team              Team?                 @relation(fields: [teamId], references: [id])
+  siteId            String?
+  site              Site?                 @relation(fields: [siteId], references: [id])
+  title             String
+  description       String?               @db.Text
+  objectiveType     ObjectiveType
+  levelType         LevelType
+  ownerPersonId     String
+  owner             Person                @relation("ObjectiveOwner", fields: [ownerPersonId], references: [id])
+  sponsorPersonId   String?
+  sponsor           Person?               @relation("ObjectiveSponsor", fields: [sponsorPersonId], references: [id])
+  parentObjectiveId String?
+  parentObjective   Objective?            @relation("ObjectiveHierarchy", fields: [parentObjectiveId], references: [id])
+  childObjectives   Objective[]           @relation("ObjectiveHierarchy")
+  startDate         DateTime
+  endDate           DateTime
+  priority          Priority              @default(MEDIUM)
+  weight            Float?
+  progressPercent   Int                   @default(0)
+  status            ObjectiveStatus       @default(OPEN)
+  reviewStatus      ObjectiveReviewStatus @default(NOT_STARTED)
+  reviewFrequency   ReviewFrequency?
+  successCriteria   String?               @db.Text
+  aiSummary         String?               @db.Text
+  closedAt          DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+
+  reviews        ObjectiveReview[]
+  objectiveKpis  ObjectiveKpi[]
+  objectiveTasks ObjectiveTask[]
+  kpis           Kpi[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([ownerPersonId])
+  @@index([departmentId])
+  @@index([status])
+  @@index([reviewStatus])
+}
+
+model ObjectiveReview {
+  id                 String                @id @default(uuid())
+  tenantId           String
+  tenant             Tenant                @relation(fields: [tenantId], references: [id])
+  objectiveId        String
+  objective          Objective             @relation(fields: [objectiveId], references: [id])
+  reviewDate         DateTime
+  reviewStatus       ObjectiveReviewStatus
+  progressPercent    Int
+  reviewNote         String?               @db.Text
+  reviewedByPersonId String
+  reviewedBy         Person                @relation("ObjectiveReviewedBy", fields: [reviewedByPersonId], references: [id])
+  createdAt          DateTime              @default(now())
+
+  @@index([tenantId])
+  @@index([objectiveId])
+}
+
+model ObjectiveKpi {
+  id          String    @id @default(uuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  objectiveId String
+  objective   Objective @relation(fields: [objectiveId], references: [id])
+  kpiId       String
+  kpi         Kpi       @relation(fields: [kpiId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([objectiveId])
+  @@index([kpiId])
+}
+
+model ObjectiveTask {
+  id          String    @id @default(uuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  objectiveId String
+  objective   Objective @relation(fields: [objectiveId], references: [id])
+  taskId      String
+  task        Task      @relation(fields: [taskId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([objectiveId])
+  @@index([taskId])
+}
+
+model Kpi {
+  id                 String             @id @default(uuid())
+  tenantId           String
+  tenant             Tenant             @relation(fields: [tenantId], references: [id])
+  companyId          String
+  company            Company            @relation(fields: [companyId], references: [id])
+  businessUnitId     String?
+  businessUnit       BusinessUnit?      @relation(fields: [businessUnitId], references: [id])
+  departmentId       String?
+  department         Department?        @relation(fields: [departmentId], references: [id])
+  teamId             String?
+  team               Team?              @relation(fields: [teamId], references: [id])
+  siteId             String?
+  site               Site?              @relation(fields: [siteId], references: [id])
+  objectiveId        String?
+  objective          Objective?         @relation(fields: [objectiveId], references: [id])
+  name               String
+  code               String
+  description        String?            @db.Text
+  category           String?
+  formulaDefinition  String?            @db.Text
+  unitOfMeasure      String
+  directionType      DirectionType
+  targetValue        Float
+  warningThreshold   Float?
+  criticalThreshold  Float?
+  baselineValue      Float?
+  ownerPersonId      String
+  owner              Person             @relation("KpiOwner", fields: [ownerPersonId], references: [id])
+  reportingFrequency ReportingFrequency
+  dataSourceType     DataSourceType     @default(MANUAL)
+  status             KpiStatus          @default(ACTIVE)
+  lastReadingAt      DateTime?
+  aiInsightSummary   String?            @db.Text
+  deletedAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  readings      KpiReading[]
+  objectiveKpis ObjectiveKpi[]
+
+  @@index([tenantId])
+  @@index([companyId, code])
+  @@index([ownerPersonId])
+  @@index([departmentId])
+  @@index([status])
+}
+
+model KpiReading {
+  id                String      @id @default(uuid())
+  tenantId          String
+  tenant            Tenant      @relation(fields: [tenantId], references: [id])
+  kpiId             String
+  kpi               Kpi         @relation(fields: [kpiId], references: [id])
+  readingDate       DateTime
+  periodType        PeriodType
+  periodLabel       String
+  actualValue       Float
+  targetValue       Float
+  varianceValue     Float
+  variancePercent   Float
+  statusColor       StatusColor
+  commentary        String?     @db.Text
+  evidenceReference String?
+  enteredByPersonId String
+  enteredBy         Person      @relation("KpiReadingEnteredBy", fields: [enteredByPersonId], references: [id])
+  aiInsight         String?     @db.Text
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@index([tenantId])
+  @@index([kpiId])
+}
+
+// ==========================================
+// HR / COMPETENCY & TRAINING CAPABILITY
+// ==========================================
+
+model Competency {
+  id                   String           @id @default(uuid())
+  tenantId             String
+  tenant               Tenant           @relation(fields: [tenantId], references: [id])
+  companyId            String
+  company              Company          @relation(fields: [companyId], references: [id])
+  code                 String
+  title                String
+  description          String?          @db.Text
+  category             String?
+  subcategory          String?
+  competencyType       CompetencyType
+  levelFramework       String?
+  requiredEvidenceType EvidenceType?
+  status               CompetencyStatus @default(ACTIVE)
+  aiSummary            String?          @db.Text
+  deletedAt            DateTime?
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  roleRequirements   RoleCompetencyRequirement[]
+  personCompetencies PersonCompetency[]
+  assessments        CompetencyAssessment[]
+
+  @@index([tenantId])
+  @@index([companyId, code])
+}
+
+model RoleCompetencyRequirement {
+  id              String          @id @default(uuid())
+  tenantId        String
+  tenant          Tenant          @relation(fields: [tenantId], references: [id])
+  companyId       String
+  company         Company         @relation(fields: [companyId], references: [id])
+  roleId          String?
+  role            Role?           @relation(fields: [roleId], references: [id])
+  departmentId    String?
+  department      Department?     @relation(fields: [departmentId], references: [id])
+  teamId          String?
+  team            Team?           @relation(fields: [teamId], references: [id])
+  siteId          String?
+  site            Site?           @relation(fields: [siteId], references: [id])
+  competencyId    String
+  competency      Competency      @relation(fields: [competencyId], references: [id])
+  requiredLevel   CompetencyLevel
+  mandatoryFlag   Boolean         @default(true)
+  reviewFrequency String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([roleId])
+  @@index([departmentId])
+  @@index([competencyId])
+}
+
+model PersonCompetency {
+  id               String           @id @default(uuid())
+  tenantId         String
+  tenant           Tenant           @relation(fields: [tenantId], references: [id])
+  companyId        String
+  company          Company          @relation(fields: [companyId], references: [id])
+  personId         String
+  person           Person           @relation("PersonCompetencyTarget", fields: [personId], references: [id])
+  competencyId     String
+  competency       Competency       @relation(fields: [competencyId], references: [id])
+  requiredLevel    CompetencyLevel
+  currentLevel     CompetencyLevel?
+  gapStatus        GapStatus
+  lastAssessedDate DateTime?
+  nextReviewDate   DateTime?
+  assessorPersonId String?
+  assessor         Person?          @relation("PersonCompetencyAssessor", fields: [assessorPersonId], references: [id])
+  status           RecordStatus     @default(ACTIVE)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([personId])
+  @@index([competencyId])
+}
+
+model CompetencyAssessment {
+  id               String           @id @default(uuid())
+  tenantId         String
+  tenant           Tenant           @relation(fields: [tenantId], references: [id])
+  companyId        String
+  company          Company          @relation(fields: [companyId], references: [id])
+  personId         String
+  person           Person           @relation("CompetencyAssessmentTarget", fields: [personId], references: [id])
+  competencyId     String
+  competency       Competency       @relation(fields: [competencyId], references: [id])
+  assessmentDate   DateTime
+  assessedLevel    CompetencyLevel
+  requiredLevel    CompetencyLevel?
+  gapStatus        GapStatus
+  evidenceType     EvidenceType?
+  assessmentNote   String?          @db.Text
+  assessorPersonId String
+  assessor         Person           @relation("CompetencyAssessmentAssessor", fields: [assessorPersonId], references: [id])
+  createdAt        DateTime         @default(now())
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([personId])
+  @@index([competencyId])
+}
+
+model TrainingProgram {
+  id                        String         @id @default(uuid())
+  tenantId                  String
+  tenant                    Tenant         @relation(fields: [tenantId], references: [id])
+  companyId                 String
+  company                   Company        @relation(fields: [companyId], references: [id])
+  code                      String
+  title                     String
+  description               String?        @db.Text
+  category                  String?
+  deliveryMode              DeliveryMode
+  providerName              String?
+  durationHours             Float?
+  linkedCompetencyId        String?
+  targetAudience            String?
+  mandatoryFlag             Boolean        @default(false)
+  certificationProvidedFlag Boolean        @default(false)
+  certificateValidityMonths Int?
+  status                    TrainingStatus @default(ACTIVE)
+  aiSummary                 String?        @db.Text
+  deletedAt                 DateTime?
+  createdAt                 DateTime       @default(now())
+  updatedAt                 DateTime       @updatedAt
+
+  enrollments TrainingEnrollment[]
+
+  @@index([tenantId])
+  @@index([companyId, code])
+  @@index([linkedCompetencyId])
+}
+
+model TrainingEnrollment {
+  id                    String           @id @default(uuid())
+  tenantId              String
+  tenant                Tenant           @relation(fields: [tenantId], references: [id])
+  companyId             String
+  company               Company          @relation(fields: [companyId], references: [id])
+  trainingProgramId     String
+  trainingProgram       TrainingProgram  @relation(fields: [trainingProgramId], references: [id])
+  personId              String
+  person                Person           @relation("TrainingEnrollmentTarget", fields: [personId], references: [id])
+  assignedByPersonId    String?
+  assignedBy            Person?          @relation("TrainingEnrollmentAssignedBy", fields: [assignedByPersonId], references: [id])
+  enrollmentDate        DateTime
+  dueDate               DateTime?
+  attendanceStatus      AttendanceStatus @default(NOT_STARTED)
+  completionStatus      CompletionStatus @default(NOT_STARTED)
+  score                 Float?
+  certificateReference  String?
+  certificateIssueDate  DateTime?
+  certificateExpiryDate DateTime?
+  evaluationNote        String?          @db.Text
+  status                RecordStatus     @default(ACTIVE)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([trainingProgramId])
+  @@index([personId])
+  @@index([completionStatus])
+  @@index([certificateExpiryDate])
+}
+
+// ==========================================
+// ENTERPRISE RISK MODULE
+// ==========================================
+
+model Risk {
+  id                      String               @id @default(uuid())
+  tenantId                String
+  tenant                  Tenant               @relation(fields: [tenantId], references: [id])
+  companyId               String
+  company                 Company              @relation(fields: [companyId], references: [id])
+  businessUnitId          String?
+  departmentId            String?
+  teamId                  String?
+  siteId                  String?
+  title                   String
+  description             String               @db.Text
+  riskCategory            RiskCategory
+  riskSubcategory         String?
+  sourceType              SourceType
+  sourceRecordId          String?
+  ownerPersonId           String
+  owner                   Person               @relation("RiskOwner", fields: [ownerPersonId], references: [id])
+  sponsorPersonId         String?
+  sponsor                 Person?              @relation("RiskSponsor", fields: [sponsorPersonId], references: [id])
+  identifiedByPersonId    String?
+  identifiedBy            Person?              @relation("RiskIdentifiedBy", fields: [identifiedByPersonId], references: [id])
+  identifiedDate          DateTime?
+  likelihoodScore         Int                  @default(1)
+  impactScore             Int                  @default(1)
+  inherentRiskScore       Int                  @default(1)
+  residualLikelihoodScore Int?
+  residualImpactScore     Int?
+  residualRiskScore       Int?
+  controlEffectiveness    ControlEffectiveness?
+  existingControls        String?              @db.Text
+  treatmentPlan           String?              @db.Text
+  targetDate              DateTime?
+  reviewDate              DateTime?
+  status                  RiskStatus           @default(OPEN)
+  reviewStatus            RiskReviewStatus     @default(NOT_REVIEWED)
+  escalationLevel         EscalationLevel      @default(NONE)
+  aiSummary               String?              @db.Text
+  aiCategorySuggestion    String?
+  closedAt                DateTime?
+  deletedAt               DateTime?
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
+
+  reviews RiskReview[]
+  tasks   RiskTask[]
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([departmentId])
+  @@index([siteId])
+  @@index([ownerPersonId])
+  @@index([riskCategory])
+  @@index([status])
+  @@index([reviewStatus])
+  @@index([sourceType])
+  @@index([createdAt])
+}
+
+model RiskReview {
+  id                 String           @id @default(uuid())
+  tenantId           String
+  tenant             Tenant           @relation(fields: [tenantId], references: [id])
+  riskId             String
+  risk               Risk             @relation(fields: [riskId], references: [id])
+  reviewDate         DateTime
+  reviewStatus       RiskReviewStatus
+  reviewNote         String?          @db.Text
+  reviewedByPersonId String
+  reviewedBy         Person           @relation("RiskReviewedBy", fields: [reviewedByPersonId], references: [id])
+  createdAt          DateTime         @default(now())
+}
+
+model RiskTask {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  riskId    String
+  risk      Risk     @relation(fields: [riskId], references: [id])
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+
+// ==========================================
+// GAMIFICATION MODULE
+// ==========================================
+
+model GamePointRule {
+  id          String        @id @default(uuid())
+  tenantId    String
+  tenant      Tenant        @relation(fields: [tenantId], references: [id])
+  companyId   String
+  company     Company       @relation(fields: [companyId], references: [id])
+  eventType   GameEventType
+  moduleCode  String        // SourceModule string representation
+  points      Int
+  maxPerDay   Int?
+  activeFlag  Boolean       @default(true)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([eventType])
+  @@index([moduleCode])
+}
+
+model GameTransaction {
+  id            String        @id @default(uuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  companyId     String
+  company       Company       @relation(fields: [companyId], references: [id])
+  personId      String
+  person        Person        @relation(fields: [personId], references: [id])
+  eventType     GameEventType
+  moduleCode    String
+  recordId      String?
+  points        Int
+  referenceNote String?
+  createdAt     DateTime      @default(now())
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([personId])
+  @@index([eventType])
+  @@index([moduleCode])
+  @@index([createdAt])
+}
+
+model GameScore {
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id])
+  companyId      String
+  company        Company  @relation(fields: [companyId], references: [id])
+  personId       String   @unique
+  person         Person   @relation(fields: [personId], references: [id])
+  totalPoints    Int      @default(0)
+  level          Int      @default(1)
+  lastUpdatedAt  DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([companyId])
+  @@index([personId])
+}
+
+model GameBadge {
+  id            String       @id @default(uuid())
+  tenantId      String
+  tenant        Tenant       @relation(fields: [tenantId], references: [id])
+  companyId     String
+  company       Company      @relation(fields: [companyId], references: [id])
+  code          String       @unique
+  title         String
+  description   String?      @db.Text
+  badgeType     BadgeType
+  criteriaType  CriteriaType
+  criteriaValue String       // e.g. " 100\ for points or \10\ for count
+ activeFlag Boolean @default(true)
+ createdAt DateTime @default(now())
+ updatedAt DateTime @updatedAt
+
+ awardedTo GamePersonBadge[]
+
+ @@index([tenantId])
+ @@index([companyId])
+ @@index([criteriaType])
+}
+
+model GamePersonBadge {
+ id String @id @default(uuid())
+ tenantId String
+ tenant Tenant @relation(fields: [tenantId], references: [id])
+ companyId String
+ company Company @relation(fields: [companyId], references: [id])
+ personId String
+ person Person @relation(fields: [personId], references: [id])
+ badgeId String
+ badge GameBadge @relation(fields: [badgeId], references: [id])
+ awardedAt DateTime @default(now())
+
+ @@index([tenantId])
+ @@index([companyId])
+ @@index([personId])
+ @@index([badgeId])
+}

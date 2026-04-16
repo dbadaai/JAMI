@@ -1,0 +1,4 @@
+id,name,roleType,description,status
+77777777-0000-0000-0000-000000000001,Administrator,ADMIN,Full system access and organizational management,ACTIVE
+77777777-0000-0000-0000-000000000002,Manager,USER,Access to team-level objectives and task management,ACTIVE
+77777777-0000-0000-0000-000000000003,Employee,USER,Standard access to self-tasks and performance tracking,ACTIVE
